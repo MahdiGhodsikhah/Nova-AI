@@ -1,13 +1,11 @@
 
+# NOVA AI - Graphical User Interface
+# -------------------------
+
 import sys
-import random
-import datetime
-import json
-import os
 import html
 
 from PySide6.QtWidgets import (
-    QApplication,
     QMainWindow,
     QWidget,
     QVBoxLayout,
@@ -20,91 +18,12 @@ from PySide6.QtWidgets import (
 
 from PySide6.QtCore import Qt
 
+from brain import think
+from personality import get_welcome_message
 
-# NOVA AI - Version 2.0
-
-BOT_NAME = "NOVA"
-MEMORY_FILE = "memory.json"
-
-
-# -------------------------
-# MEMORY SYSTEM
-# -------------------------
-
-def load_memory():
-    if os.path.exists(MEMORY_FILE):
-        try:
-            with open(MEMORY_FILE, "r", encoding="utf-8") as file:
-                return json.load(file)
-        except (json.JSONDecodeError, OSError):
-            pass
-
-    return {"name": None}
-
-
-def save_memory(memory):
-    with open(MEMORY_FILE, "w", encoding="utf-8") as file:
-        json.dump(memory, file, ensure_ascii=False, indent=4)
-
-
-memory = load_memory()
-
-
-# -------------------------
-# NOVA AI BRAIN
-# -------------------------
-
-def think(message):
-
-    message = message.lower().strip()
-
-    if "سلام" in message:
-        return random.choice([
-            "سلام! خوش اومدی!",
-            "درود! چطور می‌تونم کمکت کنم؟",
-            "سلام رفیق! آماده‌ام."
-        ])
-
-    elif "اسمت چیه" in message:
-        return "من NOVA هستم، دستیار هوشمند تو!"
-
-    elif "ساعت" in message:
-        now = datetime.datetime.now()
-        return f"ساعت فعلی: {now.strftime('%H:%M:%S')}"
-
-    elif "اسم من" in message:
-        name = message.replace("اسم من", "").strip()
-
-        if name:
-            memory["name"] = name
-            save_memory(memory)
-
-            return f"خوشبختم {name}! اسمت رو به خاطر سپردم."
-
-    elif "من کی هستم" in message:
-
-        if memory["name"]:
-            return f"تو {memory['name']} هستی!"
-
-        return "هنوز اسمت رو بهم نگفتی!"
-
-    elif "خداحافظ" in message:
-        return "فعلاً! منتظر برگشتنت هستم."
-
-    else:
-        return random.choice([
-            "جالبه! بیشتر برام توضیح بده.",
-            "دارم به حرفت فکر می‌کنم!",
-            "هنوز این موضوع رو یاد نگرفتم!",
-            "می‌تونی جور دیگه‌ای بیانش کنی؟"
-        ])
-
-
-# -------------------------
-# MAIN WINDOW
-# -------------------------
 
 class NOVAWindow(QMainWindow):
+    """پنجره اصلی NOVA"""
 
     def __init__(self):
         super().__init__()
@@ -114,6 +33,11 @@ class NOVAWindow(QMainWindow):
 
         self.setLayoutDirection(Qt.RightToLeft)
 
+        self._setup_styles()
+        self._setup_ui()
+
+    def _setup_styles(self):
+        """تنظیم استایل‌های رابط کاربری"""
         self.setStyleSheet("""
             QMainWindow {
                 background-color: #11111b;
@@ -155,6 +79,9 @@ class NOVAWindow(QMainWindow):
                 background-color: #896fff;
             }
         """)
+
+    def _setup_ui(self):
+        """ساخت رابط کاربری"""
 
         # Main Widget
         central = QWidget()
@@ -201,15 +128,10 @@ class NOVAWindow(QMainWindow):
         layout.addLayout(input_layout)
 
         # Welcome Message
-        self.add_bot_message(
-            "سلام! من NOVA هستم. خوشحالم که اینجایی!"
-        )
-
-    # -------------------------
-    # CHAT FUNCTIONS
-    # -------------------------
+        self.add_bot_message(get_welcome_message())
 
     def add_user_message(self, message):
+        """نمایش پیام کاربر"""
 
         safe_message = html.escape(message)
 
@@ -232,6 +154,7 @@ class NOVAWindow(QMainWindow):
         )
 
     def add_bot_message(self, message):
+        """نمایش پیام ربات"""
 
         safe_message = html.escape(message)
 
@@ -253,11 +176,8 @@ class NOVAWindow(QMainWindow):
             self.chat.verticalScrollBar().maximum()
         )
 
-    # -------------------------
-    # SEND MESSAGE
-    # -------------------------
-
     def send_message(self):
+        """ارسال پیام و دریافت پاسخ"""
 
         user_message = self.input.text().strip()
 
@@ -277,18 +197,3 @@ class NOVAWindow(QMainWindow):
 
         self.add_bot_message(response)
 
-
-# -------------------------
-# START NOVA
-# -------------------------
-
-if __name__ == "__main__":
-
-    app = QApplication(sys.argv)
-
-    app.setLayoutDirection(Qt.RightToLeft)
-
-    window = NOVAWindow()
-    window.show()
-
-    sys.exit(app.exec())
